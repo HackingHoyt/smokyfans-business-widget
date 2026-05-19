@@ -1,1 +1,3 @@
-smokyfans-business-widget.zip
+# Build artifacts
+dist/
+*.zip
