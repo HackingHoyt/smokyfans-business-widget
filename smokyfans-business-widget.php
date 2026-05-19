@@ -63,7 +63,7 @@ if ( ! class_exists( 'SmokyFans_Business_Widget' ) ) {
 		}
 
 		/**
-		 * Register local CSS and optional future trusted remote CSS.
+		 * Register the local CSS asset.
 		 */
 		public static function register_assets(): void {
 			wp_register_style(
@@ -72,14 +72,6 @@ if ( ! class_exists( 'SmokyFans_Business_Widget' ) ) {
 				array(),
 				'0.1.0'
 			);
-
-			$remote_css_url = self::get_display_config_value( 'remote_css_url', '' );
-			if ( is_string( $remote_css_url ) && '' !== $remote_css_url ) {
-				$remote_css_url = self::normalize_url( $remote_css_url );
-				if ( self::is_allowed_remote_asset_url( $remote_css_url ) ) {
-					wp_register_style( 'smokyfans-business-widget-remote', esc_url_raw( $remote_css_url ), array( 'smokyfans-business-widget' ), null );
-				}
-			}
 		}
 
 		/**
@@ -110,6 +102,7 @@ if ( ! class_exists( 'SmokyFans_Business_Widget' ) ) {
 			}
 
 			wp_enqueue_style( 'smokyfans-business-widget' );
+			self::register_remote_style_if_configured();
 			if ( wp_style_is( 'smokyfans-business-widget-remote', 'registered' ) ) {
 				wp_enqueue_style( 'smokyfans-business-widget-remote' );
 			}
@@ -291,19 +284,9 @@ if ( ! class_exists( 'SmokyFans_Business_Widget' ) ) {
 			if ( is_string( $remote_config_url ) && '' !== $remote_config_url ) {
 				$remote_config_url = self::normalize_url( $remote_config_url );
 				if ( self::is_allowed_remote_config_url( $remote_config_url ) ) {
-					$response = wp_remote_get(
-						$remote_config_url,
-						array(
-							'timeout'     => 3,
-							'redirection' => 2,
-						)
-					);
-
-					if ( ! is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response ) ) {
-						$remote = json_decode( wp_remote_retrieve_body( $response ), true );
-						if ( is_array( $remote ) ) {
-							$config = array_merge( $config, self::sanitize_remote_config( $remote ) );
-						}
+					$remote_config = self::get_cached_remote_config( $remote_config_url );
+					if ( ! empty( $remote_config ) ) {
+						$config = array_merge( $config, $remote_config );
 					}
 				}
 			}
@@ -321,6 +304,55 @@ if ( ! class_exists( 'SmokyFans_Business_Widget' ) ) {
 		private static function get_display_config_value( string $key, $default ) {
 			$config = self::get_display_config();
 			return array_key_exists( $key, $config ) ? $config[ $key ] : $default;
+		}
+
+		/**
+		 * Register optional remote CSS only while the shortcode is rendering.
+		 */
+		private static function register_remote_style_if_configured(): void {
+			$remote_css_url = self::get_display_config_value( 'remote_css_url', '' );
+			if ( ! is_string( $remote_css_url ) || '' === $remote_css_url ) {
+				return;
+			}
+
+			$remote_css_url = self::normalize_url( $remote_css_url );
+			if ( self::is_allowed_remote_asset_url( $remote_css_url ) ) {
+				wp_register_style( 'smokyfans-business-widget-remote', esc_url_raw( $remote_css_url ), array( 'smokyfans-business-widget' ), null );
+			}
+		}
+
+		/**
+		 * Fetch and cache sanitized remote display config for 15 minutes.
+		 *
+		 * @return array<string, mixed>
+		 */
+		private static function get_cached_remote_config( string $remote_config_url ): array {
+			$transient_key = 'sfbw_remote_config_' . md5( $remote_config_url );
+			$cached        = get_transient( $transient_key );
+
+			if ( is_array( $cached ) ) {
+				return $cached;
+			}
+
+			$remote_config = array();
+			$response      = wp_safe_remote_get(
+				$remote_config_url,
+				array(
+					'timeout'     => 3,
+					'redirection' => 2,
+				)
+			);
+
+			if ( ! is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response ) ) {
+				$remote = json_decode( wp_remote_retrieve_body( $response ), true );
+				if ( is_array( $remote ) ) {
+					$remote_config = self::sanitize_remote_config( $remote );
+				}
+			}
+
+			set_transient( $transient_key, $remote_config, 15 * MINUTE_IN_SECONDS );
+
+			return $remote_config;
 		}
 
 		/**
