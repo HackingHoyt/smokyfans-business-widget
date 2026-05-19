@@ -1,0 +1,22 @@
+name: Build Plugin ZIP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-plugin-zip:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build plugin ZIP
+        run: bash scripts/build-plugin-zip.sh
+
+      - name: Upload plugin ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: smokyfans-business-widget-zip
+          path: dist/smokyfans-business-widget.zip
+          if-no-files-found: error

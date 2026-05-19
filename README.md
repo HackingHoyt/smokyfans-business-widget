@@ -82,3 +82,18 @@ The plugin:
 - Uses scoped `.sfbw-` CSS.
 - Does not scrape public pages.
 - Does not hardcode functional `/ad/...` listing URLs.
+
+## Build plugin ZIP
+
+Local build:
+
+```bash
+bash scripts/build-plugin-zip.sh
+```
+
+GitHub Actions build/download:
+
+1. Go to **Actions**.
+2. Open **Build Plugin ZIP**.
+3. Click **Run workflow**.
+4. Download artifact **smokyfans-business-widget-zip**.
