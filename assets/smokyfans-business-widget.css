@@ -35,7 +35,7 @@
 .sfbw-cards {
 	display: grid;
 	gap: 1.25rem;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .sfbw-layout-list .sfbw-cards {
@@ -226,5 +226,24 @@
 	.sfbw-card__actions,
 	.sfbw-button {
 		width: 100%;
+	}
+}
+
+
+.sfbw-layout-grid.sfbw-columns-1 .sfbw-cards {
+	grid-template-columns: 1fr;
+}
+
+.sfbw-layout-grid.sfbw-columns-2 .sfbw-cards {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sfbw-layout-grid.sfbw-columns-3 .sfbw-cards {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1024px) {
+	.sfbw-layout-grid.sfbw-columns-3 .sfbw-cards {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }

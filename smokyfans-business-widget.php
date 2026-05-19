@@ -3,7 +3,7 @@
  * Plugin Name: SmokyFans Business Widget
  * Plugin URI: https://business.smokyfans.com/
  * Description: Renders SmokyFans-native, Directorist-friendly business listing cards with server-side HTML via the [smokyfans_business_widget] shortcode.
- * Version: 0.1.0
+ * Version: 0.1.2
  * Author: SmokyFans / SmokyVerse
  * License: GPL-2.0-or-later
  * Text Domain: smokyfans-business-widget
@@ -70,7 +70,7 @@ if ( ! class_exists( 'SmokyFans_Business_Widget' ) ) {
 				'smokyfans-business-widget',
 				plugins_url( 'assets/smokyfans-business-widget.css', __FILE__ ),
 				array(),
-				'0.1.0'
+				'0.1.2'
 			);
 		}
 
@@ -82,19 +82,21 @@ if ( ! class_exists( 'SmokyFans_Business_Widget' ) ) {
 		public static function render_shortcode( $atts = array() ): string {
 			$atts = shortcode_atts(
 				array(
-					'limit'    => self::get_display_config_value( 'default_limit', 6 ),
+					'limit'    => self::get_display_config_value( 'default_limit', 4 ),
 					'category' => '',
 					'featured' => 'false',
 					'layout'   => 'grid',
+					'columns'  => 2,
 				),
 				is_array( $atts ) ? $atts : array(),
 				self::SHORTCODE
 			);
 
-			$limit    = self::sanitize_limit( $atts['limit'] ?? 6 );
+			$limit    = self::sanitize_limit( $atts['limit'] ?? 4 );
 			$category = sanitize_title( (string) ( $atts['category'] ?? '' ) );
 			$featured = filter_var( $atts['featured'] ?? false, FILTER_VALIDATE_BOOLEAN );
 			$layout   = self::sanitize_layout( (string) ( $atts['layout'] ?? 'grid' ) );
+			$columns  = self::sanitize_columns( $atts['columns'] ?? 2 );
 
 			$post_type = self::get_listing_post_type();
 			if ( ! post_type_exists( $post_type ) ) {
@@ -111,7 +113,7 @@ if ( ! class_exists( 'SmokyFans_Business_Widget' ) ) {
 
 			ob_start();
 			?>
-			<section class="sfbw-widget sfbw-layout-<?php echo esc_attr( $layout ); ?> <?php echo esc_attr( self::get_theme_class() ); ?>" aria-label="<?php esc_attr_e( 'SmokyFans business listings', 'smokyfans-business-widget' ); ?>">
+			<section class="sfbw-widget sfbw-layout-<?php echo esc_attr( $layout ); ?> sfbw-columns-<?php echo esc_attr( $columns ); ?> <?php echo esc_attr( self::get_theme_class() ); ?>" aria-label="<?php esc_attr_e( 'SmokyFans business listings', 'smokyfans-business-widget' ); ?>">
 				<?php self::render_section_header(); ?>
 
 				<?php if ( $query->have_posts() ) : ?>
@@ -276,7 +278,7 @@ if ( ! class_exists( 'SmokyFans_Business_Widget' ) ) {
 				'view_listing_text'   => __( 'View Listing', 'smokyfans-business-widget' ),
 				'website_button_text' => __( 'Visit Website', 'smokyfans-business-widget' ),
 				'theme_class'         => '',
-				'default_limit'       => 6,
+				'default_limit'       => 4,
 				'remote_css_url'      => '',
 			);
 
@@ -553,10 +555,21 @@ if ( ! class_exists( 'SmokyFans_Business_Widget' ) ) {
 		private static function sanitize_limit( $limit ): int {
 			$limit = absint( $limit );
 			if ( 0 === $limit ) {
-				$limit = 6;
+				$limit = 4;
 			}
 
 			return min( $limit, 24 );
+		}
+
+
+		/**
+		 * Sanitize columns value for grid layouts.
+		 *
+		 * @param mixed $columns Requested column count.
+		 */
+		private static function sanitize_columns( $columns ): int {
+			$columns = absint( $columns );
+			return in_array( $columns, array( 1, 2, 3 ), true ) ? $columns : 2;
 		}
 
 		/**
